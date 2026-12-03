@@ -10,10 +10,25 @@ jobs:
       - run: |
           for i in 1 2 3 4 5; do
             dkp-pacman -Syu --noconfirm --needed nds-dev && break
-            echo "Try $i failed, waiting"
             sleep 20
           done
-      - run: unzip TeddyUniverseRPG.zip && cd TeddyUniverseRPG && make
+      - name: Build
+        run: |
+          unzip TeddyUniverseRPG.zip
+          cd TeddyUniverseRPG
+          export DEVKITPRO=/opt/devkitpro
+          CAL=$DEVKITPRO/calico
+          SPECS=$(find $DEVKITPRO -name ds9.specs | head -1)
+          echo "specs: $SPECS"
+          ls $CAL/lib || true
+          $DEVKITPRO/devkitARM/bin/arm-none-eabi-gcc -g -Wall -O2 \
+            -march=armv5te -mtune=arm946e-s -fomit-frame-pointer \
+            -ffast-math -mthumb -mthumb-interwork \
+            -I$DEVKITPRO/libnds/include -I$CAL/include -DARM9 \
+            source/main.c -specs=$SPECS -mthumb -mthumb-interwork \
+            -L$DEVKITPRO/libnds/lib -L$CAL/lib \
+            -lfat -lnds9 -lcalico_ds9 -o TeddyUniverseRPG.elf
+          ndstool -c TeddyUniverseRPG.nds -9 TeddyUniverseRPG.elf
       - uses: actions/upload-artifact@v4
         with:
           name: TeddyUniverseRPG
